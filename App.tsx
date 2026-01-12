@@ -1,38 +1,66 @@
 /**
- * Sample React Native App
- * https://github.com/facebook/react-native
+ * ReCreate - Voice-powered Journaling App
+ * Integrated with React Native
  *
  * @format
  */
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import 'react-native-gesture-handler';
+import React, { useEffect } from 'react';
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+  StatusBar,
+  useColorScheme,
+  SafeAreaView,
+  StyleSheet,
+  PermissionsAndroid,
+  Platform,
+} from 'react-native';
+import { WebViewScreen } from './src/screens/WebViewScreen';
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
 
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
+  useEffect(() => {
+    // Request microphone permission on app start
+    const requestMicrophonePermission = async () => {
+      if (Platform.OS === 'android') {
+        try {
+          const granted = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+            {
+              title: 'Microphone Permission',
+              message:
+                'ReCreate needs access to your microphone for voice recording.',
+              buttonNeutral: 'Ask Me Later',
+              buttonNegative: 'Cancel',
+              buttonPositive: 'OK',
+            },
+          );
+          if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+            console.log('Microphone permission granted');
+          } else {
+            console.log('Microphone permission denied');
+          }
+        } catch (err) {
+          console.error('Error requesting microphone permission:', err);
+        }
+      }
+      // iOS permissions are handled via Info.plist configuration
+    };
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
+    requestMicrophonePermission();
+  }, []);
 
   return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
+    <>
+      <StatusBar
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={isDarkMode ? '#000' : '#fff'}
       />
-    </View>
+      <SafeAreaView style={styles.container}>
+        <WebViewScreen initialUrl="https://recreateapp.lovable.app" />
+      </SafeAreaView>
+    </>
   );
 }
 
