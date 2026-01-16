@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
-import CONFIG from '../config';
 
 interface WebViewScreenProps {
   initialUrl: string;
@@ -19,14 +18,29 @@ export const WebViewScreen: React.FC<WebViewScreenProps> = ({ initialUrl }) => {
   const webViewRef = useRef<WebView>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const handleLoadStart = () => {
-    setIsLoading(true);
-  };
+  // Inject JS to fix zoom issue on iOS
+  const injectedJS = `
+    (function() {
+      // Set input font-size to 16px
+      const style = document.createElement('style');
+      style.innerHTML = \`
+        input, textarea, select { font-size: 16px !important; }
+      \`;
+      document.head.appendChild(style);
 
-  const handleLoadEnd = () => {
-    setIsLoading(false);
-  };
+      // Add viewport meta tag
+      if (!document.querySelector('meta[name="viewport"]')) {
+        const meta = document.createElement('meta');
+        meta.name = "viewport";
+        meta.content = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
+        document.head.appendChild(meta);
+      }
+    })();
+    true; // note: required for Android
+  `;
 
+  const handleLoadStart = () => setIsLoading(true);
+  const handleLoadEnd = () => setIsLoading(false);
   const handleError = (event: WebViewErrorEvent) => {
     console.error(`WebView error: ${event.nativeEvent.description}`);
     setIsLoading(false);
@@ -54,6 +68,16 @@ export const WebViewScreen: React.FC<WebViewScreenProps> = ({ initialUrl }) => {
         geolocationEnabled={true}
         scalesPageToFit={false}
         scrollEnabled={true}
+        keyboardDisplayRequiresUserAction={false}
+        textZoom={100}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        pinchZoomEnabled={false}
+        scrollsToTop={false}
+        showsVerticalScrollIndicator={true}
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="normal"
+        injectedJavaScript={Platform.OS === 'ios' ? injectedJS : undefined}
       />
       {isLoading && (
         <View style={styles.loadingContainer}>
